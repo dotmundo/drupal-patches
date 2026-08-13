@@ -1,0 +1,76 @@
+--- a/file_type_indicator.info.yml
++++ b/file_type_indicator.info.yml
+@@ -1,6 +1,6 @@
+ type: module
+ name: 'File type indicator'
+ description: 'Input filter that adds small icons to file links, depends on its extension.'
+-core_version_requirement: ^9.4 || ^10
++core_version_requirement: ^9.4 || ^10 || ^11
+ dependencies:
+   - drupal:filter
+--- a/file_type_indicator.install
++++ b/file_type_indicator.install
+@@ -16,16 +16,16 @@ function file_type_indicator_requirements($phase) {
+     $requirements["file_type_indicator_dom"] = [
+       'title' => 'DOM',
+       'value' => t('DOM extension is loaded'),
+-      'severity' => REQUIREMENT_OK,
++      'severity' => \Drupal\Core\Extension\Requirement\RequirementSeverity::OK,
+     ];
+   }
+   else {
+     $requirements["file_type_indicator_dom"] = [
+       'title' => 'DOM',
+       'value' => t('DOM extension is not loaded'),
+-      'severity' => REQUIREMENT_ERROR,
+-      'description' => t('File type indicator Filter requires PHP\'s <a href="!url">Document Object Model</a>.', [
+-        '!url' => 'http://php.net/manual/en/book.dom.php',
++      'severity' => \Drupal\Core\Extension\Requirement\RequirementSeverity::Error,
++      'description' => t('File type indicator Filter requires PHP\'s <a href="@url">Document Object Model</a>.', [
++        '@url' => 'http://php.net/manual/en/book.dom.php',
+       ]),
+     ];
+   }
+--- a/src/Plugin/Filter/FileTypeIndicatorFilter.php
++++ b/src/Plugin/Filter/FileTypeIndicatorFilter.php
+@@ -5,20 +5,22 @@ namespace Drupal\file_type_indicator\Plugin\Filter;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\filter\FilterProcessResult;
+ use Drupal\filter\Plugin\FilterBase;
+ use Drupal\Component\Utility\Html;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\filter\Attribute\Filter;
++use Drupal\filter\Plugin\FilterInterface;
+ 
+ /**
+  * Provides a filter that adds icons to file links, depends on its extension.
+- *
+- * @Filter(
+- *   id = "file_type_indicator_filter",
+- *   title = @Translation("Add icon to file link, depends on its extension"),
+- *   type = Drupal\filter\Plugin\FilterInterface::TYPE_TRANSFORM_IRREVERSIBLE,
+- *   settings = {
+- *     "file_types" = "pdf,doc,zip"
+- *   }
+- * )
+  */
++#[Filter(
++  id: 'file_type_indicator_filter',
++  title: new TranslatableMarkup('Add icon to file link, depends on its extension'),
++  type: FilterInterface::TYPE_TRANSFORM_IRREVERSIBLE,
++  settings: [
++    'file_types' => 'pdf,doc,zip',
++  ],
++)]
+ class FileTypeIndicatorFilter extends FilterBase {
+ 
+   /**
+@@ -38,7 +40,7 @@ class FileTypeIndicatorFilter extends FilterBase {
+   /**
+    * {@inheritdoc}
+    */
+-  public function process($text, $langcode) {
++  public function process($text, $langcode): FilterProcessResult {
+     $result = new FilterProcessResult($text);
+     $file_types = $this->settings['file_types'] ? explode(',', $this->settings['file_types']) : [];
+     if (empty($file_types)) {
